@@ -74,7 +74,7 @@ function expectInert(root: HTMLElement) {
   }
   for (const a of root.querySelectorAll("a")) {
     expect(a.getAttribute("href")).toMatch(
-      /^(https:\/\/sepolia\.basescan\.org\/(tx\/0x[0-9a-fA-F]{64}|address\/0x[0-9a-fA-F]{40})|https:\/\/github\.com\/MAJIIDMN\/(agent-economy|mcp-open-data|multi-agent-research-team|web3-web-agent))$/,
+      /^(https:\/\/sepolia\.basescan\.org\/(tx\/0x[0-9a-fA-F]{64}|address\/0x[0-9a-fA-F]{40})|https:\/\/github\.com\/MAJIIDMN\/(agent-economy|mcp-open-data|multi-agent-research-team|web3-web-agent|mcpkit|researchkit|agent-trust-kit|web3-agent-kit))$/,
     );
   }
 }

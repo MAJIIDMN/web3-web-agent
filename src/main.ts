@@ -183,6 +183,8 @@ function howItWorks(): HTMLElement {
     h("ul", { class: "contracts" }, ...contracts.map(([n, a]) => h("li", {}, n, ": ", explorerLink("address", a, a)))),
     h("h3", {}, "The stack"),
     h("ul", { class: "contracts" }, ...STACK.map(([repo, role]) => h("li", {}, repoLink(repo), ": ", role))),
+    h("h3", {}, "Built on"),
+    h("ul", { class: "contracts" }, ...KITS.map(([repo, role]) => h("li", {}, repoLink(repo), ": ", role))),
     h("p", { class: "fine" }, "Testnet only. Test USDC has no value. Limitations are listed in each repository."));
 }
 
@@ -192,6 +194,14 @@ const STACK: [string, string][] = [
   ["multi-agent-research-team", "the buyer, research agents with a per-report budget"],
   ["agent-economy", "the trust layer: identities, paid reviews, validations, scores, simulation"],
   ["web3-web-agent", "this page"],
+];
+
+/** The reusable kits those projects are built on. */
+const KITS: [string, string][] = [
+  ["mcpkit", "MCP servers with caching, rate limits and x402 pay-per-call"],
+  ["researchkit", "planner, parallel researchers, critic and writer with checked citations"],
+  ["agent-trust-kit", "ERC-8004 registries, payment receipts, trust scores and indexer"],
+  ["web3-agent-kit", "the in-browser chain reads and receipt checks this page runs"],
 ];
 
 function repoLink(repo: string): Node {
