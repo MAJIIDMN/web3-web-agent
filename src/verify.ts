@@ -193,10 +193,10 @@ export function naive(rows: FeedbackRow[], prior = 50): number {
   return live.length ? live.reduce((s, r) => s + score(r), 0) / live.length : prior;
 }
 
-/** Paid reviews only, one vote per rater, shrunk toward the prior. */
 /** On-chain values reach ±1e38; one paid review must not push a score outside 0-100. */
 const bounded = (x: number) => (Number.isFinite(x) ? Math.min(100, Math.max(0, x)) : 0);
 
+/** Paid reviews only, one vote per rater, shrunk toward the prior. */
 export function receipts(paid: FeedbackRow[], prior = 50, priorWeight = 3): number {
   const byClient = new Map<string, number[]>();
   for (const r of paid) {
