@@ -8,7 +8,9 @@ The web interface of the Agent Economy stack: a static page that shows how AI ag
 |---|---|---|
 | [mcp-open-data](https://github.com/MAJIIDMN/mcp-open-data) | Seller: MCP server selling World Bank data at $0.001 per call over x402 | Its agent (#11147) is the live agent shown, and its payments are what reviews cite |
 | [multi-agent-research-team](https://github.com/MAJIIDMN/multi-agent-research-team) | Buyer: research agents with a per-report budget | Its buyer wallet paid for the data and wrote the reviews and the validation response |
-| [agent-economy](https://github.com/MAJIIDMN/agent-economy) | Trust layer: ERC-8004 identities, paid reviews, validations, scores, simulation | Produces `public/data/snapshot.json`; the in-browser checker mirrors its Python verifier |
+| [agent-economy](https://github.com/MAJIIDMN/agent-economy) | Trust layer: ERC-8004 identities, paid reviews, validations, scores, simulation | Produces `public/data/snapshot.json`; the in-browser checker mirrors its Python verifier (agent-trust-kit) |
+
+The chain reads, receipt checks and DOM helpers come from [web3-agent-kit](https://github.com/MAJIIDMN/web3-agent-kit), a reusable package pinned to a tag in `package.json` (npm 12 needs `allow-git=root`, set in `.npmrc`). The three projects are built on the reusable [mcpkit](https://github.com/MAJIIDMN/mcpkit), [researchkit](https://github.com/MAJIIDMN/researchkit) and [agent-trust-kit](https://github.com/MAJIIDMN/agent-trust-kit).
 
 Testnet only: Base Sepolia and Circle's test USDC.
 
@@ -44,16 +46,14 @@ Commit the new `public/data/snapshot.json`; a push to `main` deploys it.
 ```
 index.html                page shell
 src/main.ts               sections: ladder, live agent, checker, how it works
-src/chain.ts              Base Sepolia reads with viem (identity, feedback events, receipts)
-src/verify.ts             receipt-gated scoring, same rules as agenteconomy.receipts
-src/dom.ts                DOM helpers that never parse HTML
+src/main.test.ts          hostile snapshot and chain data through the real page
 public/data/snapshot.json data exported by agent-economy
 vercel.json               security headers
 ```
 
 ## Security
 
-Everything read from the chain is written by strangers, so it is only ever set as text, and links are built only from validated hashes, addresses or a fixed list of repositories. `vercel.json` sends a strict Content-Security-Policy with Trusted Types and no inline code, and a visitor can trigger at most 200 receipt lookups and a 100,000-block scan per check. The verifier applies the same schema, exact client match and 0-100 score clamp as the Python one; the adversarial tests that found those gaps live in `src/*.test.ts`.
+Everything read from the chain is written by strangers, so it is only ever set as text, and links are built only from validated hashes, addresses or a fixed list of repositories. `vercel.json` sends a strict Content-Security-Policy with Trusted Types and no inline code, and a visitor can trigger at most 200 receipt lookups and a 100,000-block scan per check. The verifier applies the same schema, exact client match and 0-100 score clamp as the Python one; the adversarial tests that found those gaps live in `src/main.test.ts` here and in web3-agent-kit.
 
 ## License
 
