@@ -181,8 +181,25 @@ function howItWorks(): HTMLElement {
     h("ol", { class: "steps" }, ...steps.map(([t, d]) => h("li", {}, h("strong", {}, t), " ", d))),
     h("h3", {}, "Contracts on Base Sepolia"),
     h("ul", { class: "contracts" }, ...contracts.map(([n, a]) => h("li", {}, n, ": ", explorerLink("address", a, a)))),
-    h("p", { class: "fine" }, "Testnet only. Test USDC has no value. Source and limitations: ",
-      (() => { const a = document.createElement("a"); a.href = "https://github.com/MAJIIDMN/agent-economy"; a.rel = "noopener noreferrer"; a.textContent = "github.com/MAJIIDMN/agent-economy"; return a; })(), "."));
+    h("h3", {}, "The stack"),
+    h("ul", { class: "contracts" }, ...STACK.map(([repo, role]) => h("li", {}, repoLink(repo), ": ", role))),
+    h("p", { class: "fine" }, "Testnet only. Test USDC has no value. Limitations are listed in each repository."));
+}
+
+/** The projects this page serves; links are built only from this fixed list. */
+const STACK: [string, string][] = [
+  ["mcp-open-data", "the seller, an MCP server selling World Bank data over x402"],
+  ["multi-agent-research-team", "the buyer, research agents with a per-report budget"],
+  ["agent-economy", "the trust layer: identities, paid reviews, validations, scores, simulation"],
+  ["web3-web-agent", "this page"],
+];
+
+function repoLink(repo: string): Node {
+  const a = document.createElement("a");
+  a.href = `https://github.com/MAJIIDMN/${repo}`;
+  a.rel = "noopener noreferrer";
+  a.textContent = repo;
+  return a;
 }
 
 async function main() {
