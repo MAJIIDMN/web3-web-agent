@@ -27,7 +27,7 @@ Needs Node 22.
 ```bash
 npm ci
 npm run dev        # http://localhost:5173
-npm test           # vitest: verifier, DOM helpers, a hostile snapshot
+npm test           # vitest: a hostile snapshot through the page (kit tests live in web3-agent-kit)
 npm run build      # type-check and build to dist/
 ```
 
