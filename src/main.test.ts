@@ -2,7 +2,7 @@
 // Feeds a hostile snapshot and hostile chain data through the real page, with the chain mocked.
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { keccak256, type Hex } from "viem";
-import type { FeedbackRow } from "./verify";
+import type { FeedbackRow } from "web3-agent-kit/verify";
 
 const mocks = vi.hoisted(() => ({
   identity: vi.fn(),
@@ -11,8 +11,8 @@ const mocks = vi.hoisted(() => ({
   getBlockNumber: vi.fn(),
 }));
 
-vi.mock("./chain", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./chain")>();
+vi.mock("web3-agent-kit/chain", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("web3-agent-kit/chain")>();
   return {
     ...actual,
     identity: mocks.identity,

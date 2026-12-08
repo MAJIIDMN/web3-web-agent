@@ -1,7 +1,7 @@
 import "./style.css";
-import { IDENTITY, MAX_SCAN_BLOCKS, REPUTATION, USDC, VALIDATION, client, feedback, identity, paymentLookup } from "./chain";
-import { explorerLink, h, pct, short } from "./dom";
-import { decodeDataUri, naive, receipts, score, verifyAll } from "./verify";
+import { IDENTITY, MAX_SCAN_BLOCKS, REPUTATION, USDC, VALIDATION, client, feedback, identity, paymentLookup } from "web3-agent-kit/chain";
+import { explorerLink, h, pct, short } from "web3-agent-kit/dom";
+import { decodeDataUri, naive, receipts, score, verifyAll } from "web3-agent-kit/verify";
 
 interface Review {
   client: string; index: number; score: number; tag: string; block: number; tx: string;
