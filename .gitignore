@@ -3,3 +3,5 @@ dist/
 .vercel/
 .vercel
 .env*
+.taste-skill/
+.codegraph/
