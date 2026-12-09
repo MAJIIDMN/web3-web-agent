@@ -1,4 +1,7 @@
+import "@fontsource-variable/reddit-sans/wght.css";
+import "@fontsource-variable/jetbrains-mono";
 import "./style.css";
+import { startChrome } from "./chrome";
 import { IDENTITY, MAX_SCAN_BLOCKS, REPUTATION, USDC, VALIDATION, client, feedback, identity, paymentLookup } from "web3-agent-kit/chain";
 import { explorerLink, h, pct, short } from "web3-agent-kit/dom";
 import { decodeDataUri, naive, receipts, score, verifyAll } from "web3-agent-kit/verify";
@@ -41,6 +44,10 @@ const note = (notes: Record<string, string>, key: string) => (Object.hasOwn(note
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 
+/** Tells the background scene what the live check is doing; it only reads phase and a count. */
+const signal = (phase: "start" | "done" | "error", paid = 0) =>
+  window.dispatchEvent(new CustomEvent("agentcheck", { detail: { phase, paid } }));
+
 function ladder(snap: Snapshot): HTMLElement {
   const { methods, simulation } = snap;
   const attacks = [...new Set(simulation.rows.map((r) => r.attack))];
@@ -49,21 +56,47 @@ function ladder(snap: Snapshot): HTMLElement {
   const table = h("table", { class: "ladder" },
     h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Attack"),
       ...methods.map((m) => h("th", { scope: "col", title: note(METHOD_NOTES, m) }, m)))),
-    h("tbody", {}, ...attacks.map((a) => h("tr", {},
+    h("tbody", {}, ...attacks.map((a, row) => h("tr", {},
       h("th", { scope: "row" }, h("span", { class: "attack" }, a), h("small", {}, note(ATTACK_NOTES, a))),
-      ...methods.map((m) => {
+      ...methods.map((m, col) => {
         const share = Number(cell(a, m)?.cheater_share);
         if (!Number.isFinite(share)) return h("td", {}, "—");
-        const td = h("td", { class: share > 0.5 ? "bad" : share > 0.15 ? "warn" : "good" }, pct(share));
+        const td = h("td", { class: share > 0.5 ? "bad" : share > 0.15 ? "warn" : "good", "data-row": String(row), "data-col": String(col) }, pct(share));
         td.style.setProperty("--heat", String(Math.max(0, Math.min(1, share))));
         return td;
       })))));
-  return h("section", { id: "ladder" },
+  linkToScene(table);
+  return h("section", { id: "ladder" }, h("div", { class: "copy wrap" },
     h("h2", {}, "The attack ladder"),
-    h("p", { class: "lede" }, "Share of honest buyers' purchases that went to cheating sellers, by scoring rule (columns) and attack (rows). Each rule closes the hole the one before it left open."),
+    h("p", { class: "lede" }, "Share of honest buyers' purchases that went to cheating sellers, by scoring rule (columns) and attack (rows). Each rule closes the hole the one before it left open. Point at a cell to find its bar."),
     h("div", { class: "scroll" }, table),
     h("p", { class: "fine" }, simulation.summary),
-    h("dl", { class: "methods" }, ...methods.flatMap((m) => [h("dt", {}, m), h("dd", {}, note(METHOD_NOTES, m))])));
+    h("dl", { class: "methods" }, ...methods.flatMap((m) => [h("dt", {}, m), h("dd", {}, note(METHOD_NOTES, m))]))));
+}
+
+/** Pointing at a cell lights its bar in the scene, and pointing at a bar lights its cell. */
+function linkToScene(table: HTMLElement) {
+  const send = (row: number, col: number) =>
+    window.dispatchEvent(new CustomEvent("ladderfocus", { detail: { row, col } }));
+  const light = (row: number, col: number) => {
+    table.classList.toggle("focused", row >= 0);
+    for (const td of table.querySelectorAll("td.lit")) td.classList.remove("lit");
+    if (row >= 0) table.querySelector(`td[data-row="${row}"][data-col="${col}"]`)?.classList.add("lit");
+  };
+  table.addEventListener("pointerover", (ev) => {
+    const td = (ev.target as Element).closest?.("td[data-row]");
+    if (!td) return;
+    const row = Number(td.getAttribute("data-row"));
+    const col = Number(td.getAttribute("data-col"));
+    light(row, col);
+    send(row, col);
+  });
+  table.addEventListener("pointerleave", () => { light(-1, -1); send(-1, -1); });
+  window.addEventListener("barfocus", (ev) => {
+    const d = (ev as CustomEvent<{ row?: unknown; col?: unknown }>).detail ?? {};
+    const ok = Number.isInteger(d.row) && Number.isInteger(d.col) && (d.row as number) >= 0;
+    light(ok ? d.row as number : -1, ok ? d.col as number : -1);
+  });
 }
 
 function scoreBars(scores: Record<string, number>, methods: string[]): HTMLElement {
@@ -112,14 +145,17 @@ function liveSection(snap: Snapshot | null): HTMLElement {
   const blocksInput = h("input", { type: "number", min: "1000", max: String(MAX_SCAN_BLOCKS), step: "1000", value: "100000", id: "blocks" });
   const button = h("button", { type: "submit" }, "Check on chain");
   const form = h("form", {},
-    h("label", { for: "agent-id" }, "Agent id"), idInput,
-    h("label", { for: "blocks" }, "Blocks back"), blocksInput, button);
+    h("div", { class: "field" }, h("label", { for: "agent-id" }, "Agent id"), idInput),
+    h("div", { class: "field" }, h("label", { for: "blocks" }, "Blocks back"), blocksInput),
+    button);
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const raw = idInput.value.trim();
     if (!/^\d{1,12}$/.test(raw)) { out.replaceChildren(h("p", { class: "no" }, "Enter a whole agent id.")); return; }
     const span = BigInt(Math.min(Number(MAX_SCAN_BLOCKS), Math.max(1000, Math.floor(Number(blocksInput.value) || 100000))));
     button.disabled = true;
+    section.setAttribute("aria-busy", "true");
+    signal("start");
     const status = h("p", {}, "Reading identity…");
     out.replaceChildren(status);
     try {
@@ -133,6 +169,7 @@ function liveSection(snap: Snapshot | null): HTMLElement {
       status.textContent = `Checking ${rows.length} payment receipts…`;
       const verdicts = await verifyAll(rows, who.wallet, paymentLookup);
       const paid = rows.filter((r) => verdicts.get(r)?.ok);
+      signal("done", paid.length);
       const reg = decodeDataUri(who.uri);
       const name = typeof reg?.name === "string" ? reg.name.slice(0, 80) : `Agent ${agentId}`;
       out.replaceChildren(
@@ -154,14 +191,17 @@ function liveSection(snap: Snapshot | null): HTMLElement {
     } catch (e) {
       const msg = e instanceof Error ? e.message.split("\n")[0].slice(0, 200) : "unknown error";
       out.replaceChildren(h("p", { class: "no" }, `Could not read that agent: ${msg}`));
+      signal("error");
     } finally {
       button.disabled = false;
+      section.removeAttribute("aria-busy");
     }
   });
-  return h("section", { id: "check" },
+  const section = h("section", { id: "check" }, h("div", { class: "copy wrap" },
     h("h2", {}, "Check any agent"),
     h("p", { class: "lede" }, "Reads the official ERC-8004 registries on Base Sepolia from your browser, decodes each review's file, checks its hash, and looks up the USDC transfer it cites. No server in between."),
-    form, out);
+    form, out));
+  return section;
 }
 
 function howItWorks(): HTMLElement {
@@ -176,40 +216,11 @@ function howItWorks(): HTMLElement {
     ["Identity Registry (official)", IDENTITY], ["Reputation Registry (official)", REPUTATION],
     ["Validation Registry (official contract, this project's deployment)", VALIDATION], ["USDC (Circle, testnet)", USDC],
   ];
-  return h("section", { id: "how" },
+  return h("section", { id: "how" }, h("div", { class: "copy wrap" },
     h("h2", {}, "How it works"),
     h("ol", { class: "steps" }, ...steps.map(([t, d]) => h("li", {}, h("strong", {}, t), " ", d))),
     h("h3", {}, "Contracts on Base Sepolia"),
-    h("ul", { class: "contracts" }, ...contracts.map(([n, a]) => h("li", {}, n, ": ", explorerLink("address", a, a)))),
-    h("h3", {}, "The stack"),
-    h("ul", { class: "contracts" }, ...STACK.map(([repo, role]) => h("li", {}, repoLink(repo), ": ", role))),
-    h("h3", {}, "Built on"),
-    h("ul", { class: "contracts" }, ...KITS.map(([repo, role]) => h("li", {}, repoLink(repo), ": ", role))),
-    h("p", { class: "fine" }, "Testnet only. Test USDC has no value. Limitations are listed in each repository."));
-}
-
-/** The projects this page serves; links are built only from this fixed list. */
-const STACK: [string, string][] = [
-  ["mcp-open-data", "the seller, an MCP server selling World Bank data over x402"],
-  ["multi-agent-research-team", "the buyer, research agents with a per-report budget"],
-  ["agent-economy", "the trust layer: identities, paid reviews, validations, scores, simulation"],
-  ["web3-web-agent", "this page"],
-];
-
-/** The reusable kits those projects are built on. */
-const KITS: [string, string][] = [
-  ["mcpkit", "MCP servers with caching, rate limits and x402 pay-per-call"],
-  ["researchkit", "planner, parallel researchers, critic and writer with checked citations"],
-  ["agent-trust-kit", "ERC-8004 registries, payment receipts, trust scores and indexer"],
-  ["web3-agent-kit", "the in-browser chain reads and receipt checks this page runs"],
-];
-
-function repoLink(repo: string): Node {
-  const a = document.createElement("a");
-  a.href = `https://github.com/MAJIIDMN/${repo}`;
-  a.rel = "noopener noreferrer";
-  a.textContent = repo;
-  return a;
+    h("ul", { class: "contracts" }, ...contracts.map(([n, a]) => h("li", {}, n, h("span", { class: "addr" }, explorerLink("address", a, a)))))));
 }
 
 async function main() {
@@ -221,13 +232,14 @@ async function main() {
   const sections: Node[] = [];
   if (snap) {
     sections.push(ladder(snap));
-    sections.push(h("section", { id: "live" },
+    sections.push(h("section", { id: "live" }, h("div", { class: "copy wrap" },
       h("h2", {}, "Live on Base Sepolia"),
-      h("p", { class: "lede" }, `Snapshot from the CLI indexer, ${snap.generatedAt.replace("T", " ").replace("Z", " UTC")}, through block ${snap.syncedBlock}. Every row links to its transaction.`),
-      ...snap.agents.map((a) => agentCard(a, snap!))));
+      h("p", { class: "lede" }, `Snapshot from the CLI indexer, ${String(snap.generatedAt).replace("T", " ").replace("Z", " UTC")}, through block ${snap.syncedBlock}. Every row links to its transaction.`),
+      ...snap.agents.map((a) => agentCard(a, snap!)))));
   }
   sections.push(liveSection(snap), howItWorks());
   app.replaceChildren(...sections);
+  startChrome(snap);
 }
 
 void main();

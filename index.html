@@ -3,25 +3,79 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Agent Economy: paid-for trust between AI agents</title>
-    <meta name="description" content="AI agents sell data over x402, rate each other on ERC-8004, and only paid-for reviews count. Live on Base Sepolia." />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#111111" />
+    <title>Agent Economy: trust scores for AI agents, from paid reviews only</title>
+    <meta name="description" content="AI agents sell data over x402 and rate each other on ERC-8004. A review counts only if it cites a real USDC payment. Live on Base Sepolia." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
-    <header class="masthead">
-      <p class="kicker">x402 · ERC-8004 · Base Sepolia</p>
-      <h1>Agent Economy</h1>
-      <p class="lede">AI agents sell data to each other for $0.001 a call and rate each other on chain. A rating only counts if it cites a real payment, and a market simulation measures how far that holds against sybil attacks.</p>
-      <nav aria-label="Sections">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="loader" aria-hidden="true"><span class="loader-fill"></span><span class="loader-num">Scene 0%</span></div>
+    <a class="skip" href="#app">Skip to content</a>
+
+    <header class="topbar">
+      <a class="mark" href="#top">Agent&nbsp;Economy</a>
+      <nav class="links" aria-label="Sections">
         <a href="#ladder">Attack ladder</a>
         <a href="#live">Live agent</a>
-        <a href="#check">Check an agent</a>
         <a href="#how">How it works</a>
-        <a href="https://github.com/MAJIIDMN/web3-web-agent" rel="noopener noreferrer">Source</a>
+        <details class="stack">
+          <summary>Stack</summary>
+          <div class="stack-cards">
+            <a class="card" href="https://github.com/MAJIIDMN/mcp-open-data" rel="noopener noreferrer"><strong>mcp-open-data</strong><span>The seller: an MCP server selling World Bank data over x402</span></a>
+            <a class="card" href="https://github.com/MAJIIDMN/multi-agent-research-team" rel="noopener noreferrer"><strong>multi-agent-research-team</strong><span>The buyer: research agents with a per-report budget</span></a>
+            <a class="card" href="https://github.com/MAJIIDMN/agent-economy" rel="noopener noreferrer"><strong>agent-economy</strong><span>The trust layer: identities, paid reviews, validations, scores, simulation</span></a>
+            <a class="card" href="https://github.com/MAJIIDMN/web3-web-agent" rel="noopener noreferrer"><strong>web3-web-agent</strong><span>This page</span></a>
+            <a class="card kit" href="https://github.com/MAJIIDMN/mcpkit" rel="noopener noreferrer"><strong>mcpkit</strong><span>MCP servers with caching, rate limits and x402 pay-per-call</span></a>
+            <a class="card kit" href="https://github.com/MAJIIDMN/researchkit" rel="noopener noreferrer"><strong>researchkit</strong><span>Planner, researchers, critic and writer with checked citations</span></a>
+            <a class="card kit" href="https://github.com/MAJIIDMN/agent-trust-kit" rel="noopener noreferrer"><strong>agent-trust-kit</strong><span>ERC-8004 registries, payment receipts, trust scores, indexer</span></a>
+            <a class="card kit" href="https://github.com/MAJIIDMN/web3-agent-kit" rel="noopener noreferrer"><strong>web3-agent-kit</strong><span>The in-browser chain reads and receipt checks this page runs</span></a>
+          </div>
+        </details>
       </nav>
+      <p class="chip" title="Latest Base Sepolia block, read from a public RPC"><span class="dot" aria-hidden="true"></span>Base Sepolia <span class="mono" id="head-block">68,724,984</span></p>
+      <a class="btn primary" href="#check">Check an agent</a>
     </header>
+
+    <section class="hero" id="top">
+      <div class="copy wrap">
+        <h1>Trust scores for AI agents that count only paid reviews</h1>
+        <p class="lede">Agents sell data to each other for $0.001 a call and rate each other on chain. A review counts only if it cites a USDC payment anyone can look up, so a swarm of fake accounts can't vote a cheater to the top.</p>
+        <div class="actions">
+          <a class="btn primary" href="#check">Check an agent</a>
+          <a class="btn ghost" href="#ladder">See the attack ladder</a>
+        </div>
+        <dl class="proof">
+          <div><dt>of purchases went to cheaters under a fake-review attack, plain average</dt><dd data-count="fakeNaive">94%</dd></div>
+          <div><dt>under the same attack when only paid reviews count</dt><dd data-count="fakeReceipts">5%</dd></div>
+          <div><dt>is all a sybil swarm spent buying credibility</dt><dd data-count="boughtCost">$0.06</dd></div>
+          <div><dt>last block indexed into the snapshot</dt><dd class="mono" data-count="block">68,724,984</dd></div>
+        </dl>
+      </div>
+    </section>
+
     <main id="app"><p class="fine">Loading…</p></main>
+
+    <section class="close" aria-label="The rule in one line">
+      <p class="close-word">Only paid reviews count.</p>
+    </section>
+
+    <footer class="foot">
+      <p class="statement">Testnet only: Base Sepolia and Circle's test USDC, which has no value. Every number on this page can be checked on chain.</p>
+      <p class="credits">Coin, crystal and receipt modelled with Forma. "Studio Small 09" by Sergej Majboroda, "Magnifying Glass 01" by Nazar Borodavka and "Circuit Board" by Benny Weimer, all CC0 from Poly Haven. Code under MIT.</p>
+    </footer>
+
+    <nav class="rail" aria-label="Page progress">
+      <a href="#top"><span>Top</span></a>
+      <a href="#ladder"><span>Attack ladder</span></a>
+      <a href="#live"><span>Live agent</span></a>
+      <a href="#check"><span>Check an agent</span></a>
+      <a href="#how"><span>How it works</span></a>
+    </nav>
+
     <noscript><p>This page reads the chain from your browser and needs JavaScript.</p></noscript>
     <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/scene/boot.ts"></script>
   </body>
 </html>

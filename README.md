@@ -19,6 +19,8 @@ Testnet only: Base Sepolia and Circle's test USDC.
 - **Attack ladder:** the share of honest purchases that went to cheating sellers, for five scoring rules under five sybil attacks, from the agent-economy simulation.
 - **Live agent:** agent #11147's scores, every review with its verdict and the payment it cites, and its on-chain validation.
 - **Check an agent:** reads the official ERC-8004 registries over a public RPC, decodes each review's file, checks its hash, and looks up the USDC transfer it cites. No server in between.
+- **The 3D scene:** a three.js scene behind the page follows the section in view. It shows a glass registry crystal on a circuit board with bronze agent coins trading payments, then the attack ladder as bars (same numbers and heat scale as the table; point at a cell or a bar and the other lights up), agent #11147 ringed by its review receipts (drag to turn it), a magnifier that sweeps faster while a live check runs, and the five-step pipeline. Steel is safe, bronze is money that really moved, coral is a cheater or a refused review. three.js loads after the page renders with a progress readout, the scene is skipped without WebGL, and with reduced motion it holds still.
+- **Page chrome:** the top bar shows the latest Base Sepolia block (read every 12 seconds while the tab is visible) and a Stack menu of the repositories; the hero's figures come from the snapshot.
 
 ## Run
 
@@ -46,7 +48,14 @@ Commit the new `public/data/snapshot.json`; a push to `main` deploys it.
 ```
 index.html                page shell
 src/main.ts               sections: ladder, live agent, checker, how it works
+src/chrome.ts             hero figures, live block chip, progress rail, Stack menu
 src/main.test.ts          hostile snapshot and chain data through the real page
+src/scene/boot.ts         starts the scene only with WebGL, and loads three.js lazily
+src/scene/world.ts        the scene: registry, ladder bars, receipts, magnifier, pipeline
+src/style.css             the page styles; fonts are self-hosted from @fontsource
+public/models/*.glb       coin, registry crystal and receipt, modelled with Forma
+public/models/{env,magnifier,circuit}  studio HDRI, magnifier and circuit board, CC0 from Poly Haven
+vite.config.ts            no inlined assets, so fonts satisfy font-src 'self'
 public/data/snapshot.json data exported by agent-economy
 vercel.json               security headers
 ```
@@ -57,4 +66,4 @@ Everything read from the chain is written by strangers, so it is only ever set a
 
 ## License
 
-MIT
+MIT. The Poly Haven assets are CC0: "Studio Small 09" by Sergej Majboroda, "Magnifying Glass 01" by Nazar Borodavka, "Circuit Board" by Benny Weimer.

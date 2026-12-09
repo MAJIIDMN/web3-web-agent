@@ -12,10 +12,14 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@fontsource-variable/reddit-sans": "5.3.1",
+    "three": "0.187.0",
     "viem": "2.58.10",
     "web3-agent-kit": "git+https://github.com/MAJIIDMN/web3-agent-kit.git#v0.1.0"
   },
   "devDependencies": {
+    "@types/three": "0.187.0",
     "jsdom": "31.0.1",
     "typescript": "7.0.2",
     "vite": "8.4.2",
